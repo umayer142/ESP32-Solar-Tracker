@@ -1,0 +1,20 @@
+
+          ┌─────────────────────────────┐
+          │           ESP32             │
+          │                             │
+          │  3V3   → LDRs / INA219 VCC │
+          │  5V    → Optional relays if needed │
+          │                             │
+          │  GND   → All GND points     │
+          │                             │
+          │  GPIO34 → LDR Left          │
+          │  GPIO35 → LDR Right         │
+          │                             │
+          │  GPIO18 → Servo signal      │
+          │                             │
+          │  GPIO25 → Relay 1 IN        │
+          │  GPIO26 → Relay 2 IN        │
+          │                             │
+          │  GPIO21 → INA219 SDA        │
+          │  GPIO22 → INA219 SCL        │
+          └─────────────────────────────┘
