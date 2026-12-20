@@ -1,83 +1,72 @@
 # ESP32-Solar-Tracker
 
-This project is a 1-axis solar tracker using an ESP32. It automatically positions a solar panel towards the sun using two LDRs (Light Dependent Resistors) and a servo motor. It also monitors power output using an INA219 sensor and provides remote control and telemetry via Blynk IoT. Two relays are included for switching external loads, like pumps or appliances.
+Single-axis ESP32 solar tracker: two LDRs steer a servo-mounted panel toward the brighter side, an INA219 measures voltage, current and power, and Blynk IoT gives remote control of the tracker and two relays.
 
-1. Hardware Components & Functions
+## Features
 
-ESP32 Microcontroller
-Controls the servo, reads sensors, communicates with Blynk, and handles logic.
+- **Single-axis LDR tracking:** compares a left and a right LDR every 500 ms and turns the servo 5° toward the brighter one.
+- **Noise gate:** no movement while the LDR difference is under 120 ADC counts.
+- **Servo limits:** position is kept between 10° and 170° to protect the mechanics.
+- **Power monitoring:** INA219 bus voltage, current and calculated power, sent to Blynk every second.
+- **Two relay outputs:** switch external loads from the Blynk app (active-LOW relay modules).
+- **Remote enable/disable:** turn tracking on or off from Blynk.
 
-Servo Motor
-Moves the solar panel. Controlled from GPIO18 via the ESP32Servo library.
+## Hardware
 
-LDR Sensors (Left & Right)
-Connected to GPIO34 and GPIO35 (analog inputs). Measure sunlight intensity. The servo adjusts the panel towards the brighter LDR.
+| Part | Purpose | Notes |
+|---|---|---|
+| ESP32 dev board | Main controller | Exact board: TODO |
+| Servo motor | Rotates the panel | Pulse range 500–2500 µs. Model: TODO |
+| 2 × LDR (with divider resistors) | Light sensing, left and right | Resistor values: TODO |
+| INA219 current/voltage sensor | Power telemetry | I2C |
+| 2-channel relay module | Switching external loads | Active LOW |
+| Solar panel | Power source | Rating: TODO |
+| Power supply | Power for ESP32, servo and relays | TODO |
 
-INA219 Sensor (I2C)
-Measures panel/load voltage, current, and calculates power. Uses SDA=GPIO21, SCL=GPIO22.
+## Wiring
 
-Relays (2x)
-Controlled via GPIO25 and GPIO26. Can switch external devices. Relays are active-low, so LOW turns them on.
+| ESP32 pin | Connected to |
+|---|---|
+| 3V3 | LDR dividers, INA219 VCC |
+| 5V | Relay module (if it needs 5 V) |
+| GND | All grounds |
+| GPIO 34 | LDR left |
+| GPIO 35 | LDR right |
+| GPIO 18 | Servo signal |
+| GPIO 25 | Relay 1 IN |
+| GPIO 26 | Relay 2 IN |
+| GPIO 21 | INA219 SDA |
+| GPIO 22 | INA219 SCL |
 
-Blynk IoT
-Sends telemetry: voltage, current, power, servo position. Allows remote enabling/disabling of the tracker and controlling relays.
+Servo power wiring: TODO (not shown in `diagram.txt`).
 
-2. Software Logic
-LDR-based Tracking
+### Blynk virtual pins
 
-Read analog values from left (L) and right (R) LDR sensors.
+| Pin | Direction | Data |
+|---|---|---|
+| V0 | App → ESP32 | Relay 1 on/off |
+| V1 | App → ESP32 | Relay 2 on/off |
+| V5 | ESP32 → App | Voltage (V) |
+| V6 | ESP32 → App | Current (A) |
+| V7 | ESP32 → App | Power (W) |
+| V8 | ESP32 → App | Servo position (°) |
+| V9 | App → ESP32 | Tracker enable/disable |
 
-Compute difference diff = L - R.
+## Build and upload
 
-If abs(diff) > diffThreshold (to ignore small variations/noise):
+1. Install the ESP32 board package in the Arduino IDE (or use PlatformIO with an `esp32dev`-type environment).
+2. Install these libraries:
+   - Blynk
+   - Adafruit INA219
+   - ESP32Servo
+3. Open `smart_solar_tracker.ino` and fill in your own `BLYNK_TEMPLATE_ID`, `BLYNK_AUTH_TOKEN`, Wi-Fi SSID and password.
+4. Adjust `servoMin`, `servoMax`, `stepSize` and `diffThreshold` for your mount if needed.
+5. Select your ESP32 board and port, then upload. Serial Monitor runs at 115200 baud.
 
-If diff > 0, move servo left.
+## Demo
 
-If diff < 0, move servo right.
+![demo](docs/demo.gif)
 
-Servo position is clamped between servoMin and servoMax.
+## License
 
-Updated position is sent to Blynk (V8).
-
-Power Telemetry
-
-Read voltage (V) and current (I) from INA219.
-
-Calculate power = V × I.
-
-Send readings to Blynk (V5=Voltage, V6=Current, V7=Power).
-
-Relay Control
-
-Relay-1: Controlled via Blynk virtual pin V0.
-
-Relay-2: Controlled via Blynk virtual pin V1.
-
-Active-low logic: writing HIGH turns relay off, LOW turns it on.
-
-Tracker Enable/Disable
-
-Virtual pin V9 toggles tracker movement (trackerEnabled).
-
-3. Timers
-
-trackSun() runs every 500ms to adjust the panel.
-
-pushPowerStats() runs every 1s to update power readings.
-
-4. Pin Summary
-Component	ESP32 Pin
-LDR Left	34
-LDR Right	35
-Servo	18
-Relay 1	25
-Relay 2	26
-INA219 SDA	21
-INA219 SCL	22
-5. Optional Features
-
-Adjust stepSize for smoother or faster movement.
-
-Adjust diffThreshold to ignore small sensor noise.
-
-Servo limits (servoMin, servoMax) prevent mechanical collisions.
+Released under the [MIT License](LICENSE).
